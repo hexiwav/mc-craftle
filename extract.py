@@ -65,5 +65,5 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
         elif recipe_data['type'].startswith('minecraft:crafting_special_'):
             pass
 
-with open('recipe.js', 'w') as file:
+with open('script.js', 'w', encoding = 'utf-8') as file:
     file.write('let item_list = ' + json.dumps(item_list) + '; let recipe_list = ' + json.dumps(recipe_list) + ';')
