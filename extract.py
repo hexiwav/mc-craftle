@@ -53,7 +53,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             recipe_list.append(recipe)
         
         elif recipe_data['type'] == 'minecraft:crafting_shapeless':
-            recipe = [1, 3, 3, [resolve_item_tag(item) for item in recipe_data['ingredients']], get_item_id(recipe_data['result']['id']), recipe_data['result']['count'] if 'count' in recipe_data['result'].keys() else 1]
+            recipe = [1, 1, len(recipe_data['ingredients']), [resolve_item_tag(item) for item in recipe_data['ingredients']], get_item_id(recipe_data['result']['id']), recipe_data['result']['count'] if 'count' in recipe_data['result'].keys() else 1]
             recipe_list.append(recipe)
         
         elif recipe_data['type'] == 'minecraft:crafting_transmute':
@@ -66,4 +66,4 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             pass
 
 with open('script.js', 'w', encoding = 'utf-8') as file:
-    file.write('let item_list = ' + json.dumps(item_list) + '; let recipe_list = ' + json.dumps(recipe_list) + ';')
+    file.write('let mc_version = ' + json.dumps(mc_version) + '; let item_list = ' + json.dumps(item_list) + '; let recipe_list = ' + json.dumps(recipe_list) + ';')

@@ -2,12 +2,128 @@
 <html>
 	<head>
 		<meta charset='utf-8'>
-		<script src="script.js"></script>
-		<script>
+		<style>
+			.tab {
+				display: grid;
+				grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 1fr;
+			}
 			
-		</script>
+			.item {
+				display: flex;
+				overflow: auto;
+				aspect-ratio: 1 / 1;
+				align-items: center;
+				justify-content: center;
+			}
+		</style>
 	</head>
 	<body>
-		Welcome to mc-craftle!
+		<script src="script.js"></script>
+		<script>
+			let r = {};
+			
+			r.fItemIdToName = id => {
+				return item_list[id] ?? item_list[0];
+			};
+			r.fItemNameToId = name => {
+				return item_list.indexOf(name);
+			};
+			
+			r.feNew = (type = 'div', parent = r.eRoot) => {
+				let node = document.createElement(type);
+				parent.append(node);
+				return node;
+			};
+			r.eRoot = r.feNew('div', document.body);
+			
+			r.feUpdateItem = (itemNode, id = 0, count = 1) => {
+				itemNode.dataset.id = id;
+				itemNode.replaceChildren(r.fItemIdToName(id) + (count > 1 ? ` *${count}` : ''));
+			};
+			r.feUpdateTab = tabNode => {
+				let miss = true;
+				for (let recipe of recipe_list) {
+					let flag = true;
+					if (recipe[0] == 0) {
+						for (let x = 0; x <= 3 - recipe[1] && flag; x++)
+							for (let y = 0; y <= 3 - recipe[2] && flag; y++) {
+								for (let i = 0; i < 3 && flag; i++)
+									for (let j = 0; j < 3 && flag; j++)
+										if ((0 <= i - x && i - x < recipe[1] && 0 <= j - y && j - y < recipe[2]) ? (!recipe[3][(i - x) * recipe[2] + (j - y)].includes(parseInt(tabNode.querySelector(`.item.craft.i${i}.j${j}`).dataset.id))) : parseInt(tabNode.querySelector(`.item.craft.i${i}.j${j}`).dataset.id) > 0)
+											flag = false; // here is a bug where not 3x3 crafting is not available when shifted
+								if (flag) {
+									miss = false;
+									r.feUpdateItem(tabNode.querySelector('.item.result'), recipe[4], recipe[5]);
+								}
+								flag = !flag;
+							}
+						flag = !flag;
+					}
+					else if (recipe[0] == 1) {
+						let itemList = [];
+						for (let i = 0; i < 3; i++)
+							for (let j = 0; j < 3; j++)
+								itemList.push(parseInt(tabNode.querySelector(`.item.craft.i${i}.j${j}`).dataset.id));
+						flag = itemList.filter(x => x > 0).length == recipe[3].length;
+						for (let i = 0; i < recipe[3].length && flag; i++) {
+							for (let j = 0; j < itemList.length && flag; j++)
+								if (recipe[3][i].includes(itemList[j])) {
+									flag = false;
+									itemList[j] = 0;
+								}
+							flag = !flag;
+						}
+						if (flag) {
+							miss = false;
+							r.feUpdateItem(tabNode.querySelector('.item.result'), recipe[4], recipe[5]);
+						}
+					}
+				}
+				if (miss)
+					r.feUpdateItem(tabNode.querySelector('.item.result'), 'air', 1);
+			}
+			r.feNewItem = (item = 'air', parent = r.eRoot) => {
+				let itemNode = r.feNew('div', parent);
+				itemNode.classList.add('item');
+				r.feUpdateItem(itemNode, r.fItemNameToId(item));
+				itemNode.style.boxShadow = '0px 0px 2px black';
+				itemNode.addEventListener('click', event => r.fSeekItem(itemNode));
+				return itemNode;
+			};
+			r.feNewTab = () => {
+				let tabNode = r.feNew();
+				tabNode.classList.add('tab');
+				craft = []
+				for (let i = 0; i < 3; i++)
+					for (let j = 0; j < 3; j++) {
+						itemNode = r.feNewItem('air', tabNode);
+						itemNode.style.gridArea = `${i + 1} / ${j + 2}`;
+						itemNode.dataset.i = i;
+						itemNode.dataset.j = j;
+						itemNode.classList.add('craft');
+						itemNode.classList.add(`i${i}`);
+						itemNode.classList.add(`j${j}`);
+						craft.push(itemNode);
+					}
+				result = r.feNewItem('air', tabNode);
+				result.style.gridArea = '2 / 6';
+				result.classList.add('result');
+				return tabNode;
+			};
+			
+			r.fSeekItem = itemNode => {
+				if (r.eActiveTab.contains(itemNode) && itemNode.classList.contains('craft')) {
+					itemNode.dataset.id = r.fItemNameToId(prompt('item name'));
+					r.feUpdateItem(itemNode, parseInt(itemNode.dataset.id));
+					r.feUpdateTab(r.eActiveTab);
+				}
+			};
+			
+			r.fLoad = () => {
+				r.eRoot.replaceChildren();
+				r.eActiveTab = r.feNewTab();
+			};
+			r.fLoad();
+		</script>
 	</body>
 </html>
