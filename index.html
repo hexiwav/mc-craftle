@@ -10,20 +10,24 @@
 			
 			.item {
 				display: flex;
-				overflow: auto;
+				background: url(texture.png);
+				background-size: 1600%;
+				text-align: center;
+				overflow: hidden;
+				word-break: break-all;
 				aspect-ratio: 1 / 1;
 				align-items: center;
 				justify-content: center;
 			}
 			
 			.item.fail {
-				background: red;
+				color: red;
 			}
 			.item.exist {
-				background: yellow;
+				color: yellow;
 			}
 			.item.match {
-				background: lime;
+				color: lime;
 			}
 		</style>
 	</head>
@@ -145,6 +149,7 @@
 							tabNode.querySelector(`.item.craft.i${i}.j${j}`).classList.add(maxAnswer[i * 3 + j]);
 			};
 			r.feUpdateItem = (itemNode, id = 0, count = 1) => {
+				itemNode.style.backgroundPosition = "-" + (id % 16) + "00% -" + Math.floor(id / 16) + "00%";
 				itemNode.dataset.id = id;
 				itemNode.replaceChildren(r.fItemIdToName(id) + (count > 1 ? ` *${count}` : ''));
 			};
@@ -160,7 +165,6 @@
 				let itemNode = r.feNew('div', parent);
 				itemNode.classList.add('item');
 				r.feUpdateItem(itemNode, r.fItemNameToId(item));
-				itemNode.style.boxShadow = '0px 0px 2px black';
 				itemNode.addEventListener('click', event => r.fSeekItem(itemNode));
 				return itemNode;
 			};
@@ -171,7 +175,7 @@
 				for (let i = 0; i < 3; i++)
 					for (let j = 0; j < 3; j++) {
 						itemNode = r.feNewItem('air', tabNode);
-						itemNode.style.gridArea = `${i + 1} / ${j + 2}`;
+						itemNode.style.gridArea = `${i + 2} / ${j + 2}`;
 						itemNode.dataset.i = i;
 						itemNode.dataset.j = j;
 						itemNode.classList.add('craft');
@@ -180,7 +184,7 @@
 						craft.push(itemNode);
 					}
 				result = r.feNewItem('air', tabNode);
-				result.style.gridArea = '2 / 6';
+				result.style.gridArea = '3 / 6';
 				result.classList.add('result');
 				return tabNode;
 			};

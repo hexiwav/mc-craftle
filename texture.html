@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset='utf-8'>
+		<style>
+			.tab {
+				display: grid;
+				grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr;
+			}
+			
+			.item {
+				display: flex;
+				background: url(texture.png);
+				background-size: 1600%;
+				text-align: center;
+				overflow: hidden;
+				word-break: break-all;
+				aspect-ratio: 1 / 1;
+				align-items: center;
+				justify-content: center;
+			}
+			
+			.item.fail {
+				color: red;
+			}
+			.item.exist {
+				color: yellow;
+			}
+			.item.match {
+				color: lime;
+			}
+		</style>
+	</head>
+	<body>
+		<script src="script.js"></script>
+		<script>
+			let r = {};
+			
+			r.fItemIdToName = id => {
+				return item_list[id] ?? item_list[0];
+			};
+			r.fItemNameToId = name => {
+				let id = item_list.indexOf(name);
+				return id > 0 ? id : 0;
+			};
+			
+			r.feNew = (type = 'div', parent = r.eRoot) => {
+				let node = document.createElement(type);
+				parent.append(node);
+				return node;
+			};
+			r.eRoot = r.feNew('div', document.body);
+			
+			r.feUpdateItem = (itemNode, id = 0, count = 1) => {
+				itemNode.style.backgroundPosition = "-" + (id % 16) + "00% -" + Math.floor(id / 16) + "00%";
+				itemNode.dataset.id = id;
+				itemNode.replaceChildren(r.fItemIdToName(id) + (count > 1 ? ` *${count}` : ''));
+			};
+			
+			r.feNewItem = (item = 'air', parent = r.eRoot) => {
+				let itemNode = r.feNew('div', parent);
+				itemNode.classList.add('item');
+				r.feUpdateItem(itemNode, r.fItemNameToId(item));
+				itemNode.addEventListener('click', event => r.fSeekItem(itemNode));
+				return itemNode;
+			};
+			
+			r.feNewTab = () => {
+				let tabNode = r.feNew();
+				tabNode.classList.add('tab');
+				return tabNode;
+			};
+			
+			r.fSeekItem = itemNode => {
+				alert([itemNode.dataset.id, item_list[itemNode.dataset.id]]);
+			};
+			
+			r.fLoad = () => {
+				r.eRoot.replaceChildren();
+				r.eActiveTab = r.feNewTab();
+				for (let i = 0; i < item_list.length; i++)
+					r.feNewItem(item_list[i], r.eActiveTab);
+			};
+			r.fLoad();
+		</script>
+	</body>
+</html>
