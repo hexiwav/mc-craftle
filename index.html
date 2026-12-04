@@ -158,7 +158,7 @@
 				let result = r.fCraft(tabNode);
 				r.feUpdateItem(tabNode.querySelector('.item.result'), result[0], result[1]);
 				if (result[0] > 0)
-					r.feMatch(r.eActiveTab, recipe_list[12]);
+					r.feMatch(r.eActiveTab, r.dActiveRecipe);
 				else
 					r.feMatchClear(r.eActiveTab);
 			}
@@ -195,13 +195,13 @@
 				if (r.eActiveTab.contains(itemNode) && itemNode.classList.contains('craft')) {
 					r.feUpdateItem(itemNode, r.fItemNameToId(prompt('item name')));
 					r.feUpdateTab(r.eActiveTab);
-					//r.feMatch(r.eActiveTab, recipe_list[12]);
 				}
 			};
 			
 			r.fLoad = () => {
 				r.eRoot.replaceChildren();
 				r.eActiveTab = r.feNewTab();
+				r.dActiveRecipe = recipe_list[Math.floor(Math.random() * recipe_list.length)];
 			};
 			r.fLoad();
 		</script>
