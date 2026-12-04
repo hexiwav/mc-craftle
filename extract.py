@@ -12,6 +12,12 @@ empty_item = 'minecraft:air'
 class Bad(Exception):
     pass
 
+def parse_int(x):
+    if 0.49 < x - int(x) < 0.51:
+        return int(x + 1) // 2 * 2
+    else:
+        return int(x + 0.5)    
+
 with zipfile.ZipFile(jar_path, 'r') as jar:
     file_list = list(jar.namelist());
     version_file = 'version.json'
@@ -75,9 +81,9 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
         elif recipe_data['type'].startswith('minecraft:crafting_special_'):
             pass
     
-    texture_size = 72
-    texture_size_inner = 64
-    texture_size_border = 4
+    texture_size = 18
+    texture_size_inner = 16
+    texture_size_border = 1
     texture_line = 16
     texture = PIL.Image.new('RGBA', (texture_line * texture_size, ((len(item_list) - 1) // texture_line + 2) * texture_size), (0, 0, 0, 0))
     
@@ -96,14 +102,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
         else:
             raise Bad()
     
-    def get_model(name, /, texture_list = {}, face_list = ['north', 'east', 'up']):
-        #print('get_model', name, texture_list)
-        def parse_int(x):
-            if 0.49 < x - int(x) < 0.51:
-                return int(x + 1) // 2 * 2
-            else:
-                return int(x + 0.5)
-        
+    def get_block_model(name, /, texture_list = {}, face_list = ['north', 'east', 'up']):
         if name.startswith(namespace):
             name = name[len(namespace):]
         model_file = 'assets/minecraft/models/' + name + '.json'
@@ -111,6 +110,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
         if model_file in file_list:
             model_data = json.loads(jar.read(model_file))
             if 'textures' in model_data.keys():
+                texture_list = texture_list.copy()
                 texture_list.update(model_data['textures'])
                 texture_list_old = {}
                 
@@ -157,8 +157,22 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
                 return texture
                 
             elif 'parent' in model_data.keys():
-                return get_model(model_data['parent'], texture_list, face_list)
+                return get_block_model(model_data['parent'], texture_list, face_list)
             
+            else:
+                raise Bad()
+        else:
+            raise Bad()
+    
+    def get_item_model(name):
+        if name.startswith(namespace):
+            name = name[len(namespace):]
+        model_file = 'assets/minecraft/models/' + name + '.json'
+        
+        if model_file in file_list:
+            model_data = json.loads(jar.read(model_file))
+            if 'textures' in model_data.keys() and 'layer0' in model_data['textures'].keys():
+                return get_texture(model_data['textures']['layer0'])
             else:
                 raise Bad()
         else:
@@ -169,19 +183,22 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             return PIL.Image.new('RGBA', (texture_size, texture_size), (0, 0, 0, 0))
         
         if item == 'dried_ghast':
-            return get_model('block/dried_ghast_hydration_0')
+            return get_block_model('block/dried_ghast_hydration_0')
         
         if item == 'anvil':
-            return get_model('block/anvil', face_list = ['east']).transpose(PIL.Image.Transpose.ROTATE_90)
+            return get_block_model('block/anvil', face_list = ['east']).transpose(PIL.Image.Transpose.ROTATE_90)
         
         if item == 'respawn_anchor':
-            return get_model('block/respawn_anchor_4')
+            return get_block_model('block/respawn_anchor_4')
         
         if item == 'shelf_mushroom':
-            return get_model('block/shelf_mushroom_stage1')
+            return get_block_model('block/shelf_mushroom_stage1')
         
         if item == 'scaffolding':
-            return get_model('block/scaffolding_stable')
+            return get_block_model('block/scaffolding_stable')
+        
+        if item == 'beehive':
+            return get_block_model('block/beehive_honey')
         
         wax_start = 'waxed_'
         if item.startswith(wax_start):
@@ -191,12 +208,12 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             return get_texture('block/' + item + '_top')
         
         try:
-            return get_texture('item/' + item)
+            return get_item_model('item/' + item)
         except Bad:
             pass
         
         try:
-            return get_model('block/' + item)
+            return get_block_model('block/' + item)
         except Bad:
             pass
         
@@ -216,15 +233,15 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             pass
         
         try:
-            return get_model('block/' + item + '_side')
+            return get_block_model('block/' + item + '_side')
         except Bad:
             pass
-        
+        '''
         try:
             return get_texture('block/' + item + '_side')
         except Bad:
             pass
-        
+        '''
         missing.append(item)
         texture = PIL.Image.new('RGBA', (texture_size_inner, texture_size_inner), (0, 0, 0, 0))
         return texture

@@ -5,12 +5,15 @@
 		<style>
 			.tab {
 				display: grid;
+				max-width: 256mm;
+				margin: auto;
 				grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 1fr;
 			}
 			
 			.item {
 				display: flex;
-				padding: 10%;
+				position: relative;
+				padding: 6.25%;
 				background: url(texture.png);
 				background-size: 1600%;
 				text-align: center;
@@ -22,9 +25,23 @@
 				image-rendering: pixelated;
 			}
 			
+			.item::before {
+				content: '';
+				position: absolute;
+				left: 0;
+				top: 0;
+				right: 0;
+				bottom: 0;
+				background: url(texture.png);
+				background-size: 1600%;
+				background-position: 0% 100%;
+				z-index: -1;
+			}
+			
 			.item.fail {
 				color: red;
 			}
+			
 			.item.exist {
 				color: yellow;
 			}

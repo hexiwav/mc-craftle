@@ -5,13 +5,16 @@
 		<style>
 			.tab {
 				display: grid;
+				max-width: 256mm;
+				margin: auto;
 				grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr;
 			}
 			
 			.item {
 				display: flex;
-				padding: 10%;
-				background: url(texture.png), url(texture.png);
+				position: relative;
+				padding: 6.25%;
+				background: url(texture.png);
 				background-size: 1600%;
 				text-align: center;
 				overflow: hidden;
@@ -20,6 +23,19 @@
 				align-items: center;
 				justify-content: center;
 				image-rendering: pixelated;
+			}
+			
+			.item::before {
+				content: '';
+				position: absolute;
+				left: 0;
+				top: 0;
+				right: 0;
+				bottom: 0;
+				background: url(texture.png);
+				background-size: 1600%;
+				background-position: 0% 100%;
+				z-index: -1;
 			}
 			
 			.item.fail {
@@ -54,7 +70,7 @@
 			r.eRoot = r.feNew('div', document.body);
 			
 			r.feUpdateItem = (itemNode, id = 0, count = 1) => {
-				itemNode.style.backgroundPosition = "-" + (id % 16) + "00% -" + Math.floor(id / 16) + "00%, 0% 100%";
+				itemNode.style.backgroundPosition = "-" + (id % 16) + "00% -" + Math.floor(id / 16) + "00%";
 				itemNode.dataset.id = id;
 				itemNode.replaceChildren(r.fItemIdToName(id) + (count > 1 ? ` *${count}` : ''));
 			};
