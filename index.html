@@ -15,6 +15,16 @@
 				align-items: center;
 				justify-content: center;
 			}
+			
+			.item.fail {
+				background: red;
+			}
+			.item.exist {
+				background: yellow;
+			}
+			.item.match {
+				background: lime;
+			}
 		</style>
 	</head>
 	<body>
@@ -26,7 +36,8 @@
 				return item_list[id] ?? item_list[0];
 			};
 			r.fItemNameToId = name => {
-				return item_list.indexOf(name);
+				let id = item_list.indexOf(name);
+				return id > 0 ? id : 0;
 			};
 			
 			r.feNew = (type = 'div', parent = r.eRoot) => {
@@ -72,14 +83,84 @@
 				}
 				return [0, 1];
 			};
-			r.fCraft;
 			
+			r.feMatchClear = tabNode => {
+				for (let i = 0; i < 3; i++)
+					for (let j = 0; j < 3; j++)
+						for (let name of ['match', 'exist', 'fail'])
+							tabNode.querySelector(`.item.craft.i${i}.j${j}`).classList.remove(name);
+			};
+			r.feMatch = (tabNode, recipe) => {
+				let maxMatch = 0, maxExist = 0, maxAnswer = Array(9).fill('fail');
+				if (recipe[0] == 0) {
+					for (let x = 0; x <= 3 - recipe[1]; x++)
+						for (let y = 0; y <= 3 - recipe[2]; y++)
+							for (let z = 0; z <= 1; z++) {
+								let match = 0, exist = 0, answer = Array(9).fill('fail'), itemList = [], recipeList = [];
+								for (let i = 0; i < 3; i++)
+									for (let j = 0; j < 3; j++)
+										if ((0 <= i - x && i - x < recipe[1] && 0 <= j - y && j - y < recipe[2]) ? !recipe[3][(i - x) * recipe[2] + (j - y)].includes(parseInt(tabNode.querySelector(`.item.craft.i${i}.j${z ? 2 - j : j}`).dataset.id)) : parseInt(tabNode.querySelector(`.item.craft.i${i}.j${z ? 2 - j : j}`).dataset.id) > 0) {
+											itemList.push([parseInt(tabNode.querySelector(`.item.craft.i${i}.j${z ? 2 - j : j}`).dataset.id), i * 3 + (z ? 2 - j : j)]);
+											if (0 <= i - x && i - x < recipe[1] && 0 <= j - y && j - y < recipe[2])
+												recipeList.push(recipe[3][(i - x) * recipe[2] + (j - y)]);
+										}
+										else {
+											match++;
+											answer[i * 3 + (z ? 2 - j : j)] = 'match';
+										}
+								for (let i = 0; i < recipeList.length; i++)
+									for (let j = 0; j < itemList.length; j++)
+										if (recipeList[i].includes(itemList[j][0])) {
+											exist++;
+											answer[itemList[j][1]] = 'exist';
+											itemList[j][0] = 0;
+											break;
+										}
+								if (match > maxMatch || (match == maxMatch && exist > maxExist)) {
+									maxMatch = match;
+									maxExist = exist;
+									maxAnswer = answer;
+								}
+							}
+				}
+				else if (recipe[0] == 1) {
+					let itemList = [];
+					for (let i = 0; i < 3; i++)
+						for (let j = 0; j < 3; j++)
+							itemList.push([parseInt(tabNode.querySelector(`.item.craft.i${i}.j${j}`).dataset.id), i * 3 + j]);
+					for (let i = 0; i < recipe[3].length; i++) {
+						for (let j = 0; j < itemList.length; j++)
+							if (recipe[3][i].includes(itemList[j][0])) {
+								match++;
+								answer[itemList[j][1]] = 'match';
+								itemList[j][0] = 0;
+								break;
+							}
+						flag = !flag;
+					}
+					if (match > maxMatch || (match == maxMatch && exist > maxExist)) {
+						maxMatch = match;
+						maxExist = exist;
+						maxAnswer = answer;
+					}
+				}
+				r.feMatchClear(tabNode);
+				for (let i = 0; i < 3; i++)
+					for (let j = 0; j < 3; j++)
+						if (parseInt(tabNode.querySelector(`.item.craft.i${i}.j${j}`).dataset.id) > 0)
+							tabNode.querySelector(`.item.craft.i${i}.j${j}`).classList.add(maxAnswer[i * 3 + j]);
+			};
 			r.feUpdateItem = (itemNode, id = 0, count = 1) => {
 				itemNode.dataset.id = id;
 				itemNode.replaceChildren(r.fItemIdToName(id) + (count > 1 ? ` *${count}` : ''));
 			};
 			r.feUpdateTab = tabNode => {
-				r.feUpdateItem(tabNode.querySelector('.item.result'), ...r.fCraft(tabNode));
+				let result = r.fCraft(tabNode);
+				r.feUpdateItem(tabNode.querySelector('.item.result'), result[0], result[1]);
+				if (result[0] > 0)
+					r.feMatch(r.eActiveTab, recipe_list[12]);
+				else
+					r.feMatchClear(r.eActiveTab);
 			}
 			r.feNewItem = (item = 'air', parent = r.eRoot) => {
 				let itemNode = r.feNew('div', parent);
@@ -112,9 +193,9 @@
 			
 			r.fSeekItem = itemNode => {
 				if (r.eActiveTab.contains(itemNode) && itemNode.classList.contains('craft')) {
-					itemNode.dataset.id = r.fItemNameToId(prompt('item name'));
-					r.feUpdateItem(itemNode, parseInt(itemNode.dataset.id));
+					r.feUpdateItem(itemNode, r.fItemNameToId(prompt('item name')));
 					r.feUpdateTab(r.eActiveTab);
+					//r.feMatch(r.eActiveTab, recipe_list[12]);
 				}
 			};
 			
