@@ -131,17 +131,11 @@
 					for (let i = 0; i < recipe[3].length; i++) {
 						for (let j = 0; j < itemList.length; j++)
 							if (recipe[3][i].includes(itemList[j][0])) {
-								match++;
-								answer[itemList[j][1]] = 'match';
+								maxMatch++;
+								maxAnswer[itemList[j][1]] = 'match';
 								itemList[j][0] = 0;
 								break;
 							}
-						flag = !flag;
-					}
-					if (match > maxMatch || (match == maxMatch && exist > maxExist)) {
-						maxMatch = match;
-						maxExist = exist;
-						maxAnswer = answer;
 					}
 				}
 				r.feMatchClear(tabNode);
