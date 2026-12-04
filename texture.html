@@ -11,7 +11,7 @@
 			.item {
 				display: flex;
 				padding: 10%;
-				background: url(texture.png);
+				background: url(texture.png), url(texture.png);
 				background-size: 1600%;
 				text-align: center;
 				overflow: hidden;
@@ -54,7 +54,7 @@
 			r.eRoot = r.feNew('div', document.body);
 			
 			r.feUpdateItem = (itemNode, id = 0, count = 1) => {
-				itemNode.style.backgroundPosition = "-" + (id % 16) + "00% -" + Math.floor(id / 16) + "00%";
+				itemNode.style.backgroundPosition = "-" + (id % 16) + "00% -" + Math.floor(id / 16) + "00%, 0% 100%";
 				itemNode.dataset.id = id;
 				itemNode.replaceChildren(r.fItemIdToName(id) + (count > 1 ? ` *${count}` : ''));
 			};

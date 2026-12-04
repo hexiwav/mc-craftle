@@ -96,7 +96,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
         else:
             raise Bad()
     
-    def get_model(name, /, texture_list = {}, face_list = ['east', 'north', 'up']):
+    def get_model(name, /, texture_list = {}, face_list = ['north', 'east', 'up']):
         #print('get_model', name, texture_list)
         def parse_int(x):
             if 0.49 < x - int(x) < 0.51:
@@ -165,20 +165,14 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             raise Bad()
     
     def get_item_texture(item):
-        
         if item == 'air':
             return PIL.Image.new('RGBA', (texture_size, texture_size), (0, 0, 0, 0))
-        
-        try:
-            return get_texture('item/' + item)
-        except Bad:
-            pass
         
         if item == 'dried_ghast':
             return get_model('block/dried_ghast_hydration_0')
         
         if item == 'anvil':
-            return get_model('block/anvil').transpose(PIL.Image.Transpose.ROTATE_90)
+            return get_model('block/anvil', face_list = ['east']).transpose(PIL.Image.Transpose.ROTATE_90)
         
         if item == 'respawn_anchor':
             return get_model('block/respawn_anchor_4')
@@ -195,6 +189,11 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
         
         if item.endswith('_log') or item.endswith('_stem'):
             return get_texture('block/' + item + '_top')
+        
+        try:
+            return get_texture('item/' + item)
+        except Bad:
+            pass
         
         try:
             return get_model('block/' + item)
@@ -233,8 +232,9 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
     for item_id in range(len(item_list)):
         item = item_list[item_id]
         item_texture = get_item_texture(item)
-        texture.paste(get_texture('gui/container/inventory', resize = False).crop((79, 101, 97, 119)).resize((texture_size, texture_size), PIL.Image.Resampling.NEAREST), (item_id % texture_line * texture_size, item_id // texture_line * texture_size))
-        texture.paste(item_texture, (item_id % texture_line * texture_size + texture_size_border, item_id // texture_line * texture_size + texture_size_border),  item_texture.convert('L').point(lambda x: 255 if x > 0 else 0, mode = '1'))
+        texture.paste(item_texture, (item_id % texture_line * texture_size + texture_size_border, item_id // texture_line * texture_size + texture_size_border))
+        
+    texture.paste(get_texture('gui/container/inventory', resize = False).crop((79, 101, 97, 119)).resize((texture_size, texture_size), PIL.Image.Resampling.NEAREST), (0 * texture_size, ((len(item_list) - 1) // texture_line + 1) * texture_size))
     texture.save('texture.png')
     print(missing)
     print('missing:', len(missing), '/', len(item_list))
