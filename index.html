@@ -51,19 +51,19 @@
 			}
 			
 			.item.fail::after {
-				background-position: 100% 100%;
+				background-position: -100% 100%;
 			}
 			
-			.item.fail {
-				color: red;
+			.item.exist::after {
+				background-position: -200% 100%;
 			}
 			
-			.item.exist {
-				color: yellow;
+			.item.match::after {
+				background-position: -300% 100%;
 			}
 			
-			.item.match {
-				color: lime;
+			.item.wrong::after {
+				background-position: -600% 100%;
 			}
 		</style>
 	</head>
@@ -127,11 +127,11 @@
 			r.feMatchClear = tabNode => {
 				for (let i = 0; i < 3; i++)
 					for (let j = 0; j < 3; j++)
-						for (let name of ['match', 'exist', 'fail'])
+						for (let name of ['match', 'exist', 'wrong', 'fail'])
 							tabNode.querySelector(`.item.craft.i${i}.j${j}`).classList.remove(name);
 			};
 			r.feMatch = (tabNode, recipe) => {
-				let maxMatch = 0, maxExist = 0, maxAnswer = Array(9).fill('fail');
+				let maxMatch = 0, maxAnswer = Array(10).fill('fail');
 				if (recipe[0] == 0) {
 					for (let x = 0; x <= 3 - recipe[1]; x++)
 						for (let y = 0; y <= 3 - recipe[2]; y++)
@@ -151,14 +151,18 @@
 								for (let i = 0; i < recipeList.length; i++)
 									for (let j = 0; j < itemList.length; j++)
 										if (recipeList[i].includes(itemList[j][0])) {
-											exist++;
 											answer[itemList[j][1]] = 'exist';
 											itemList[j][0] = 0;
 											break;
 										}
-								if (match > maxMatch || (match == maxMatch && exist > maxExist)) {
+								for (let i = 0; i < 3; i++)
+									for (let j = 0; j < 3; j++)
+										if (0 <= i - x && i - x < recipe[1] && 0 <= j - y && j - y < recipe[2] && answer[i * 3 + (z ? 2 - j : j)] == 'fail' && !recipe[3][(i - x) * recipe[2] + (j - y)].includes(0))
+											answer[i * 3 + (z ? 2 - j : j)] = 'wrong';
+								if (match == 9)
+									answer[9] = 'match';
+								if (match >= maxMatch) {
 									maxMatch = match;
-									maxExist = exist;
 									maxAnswer = answer;
 								}
 							}

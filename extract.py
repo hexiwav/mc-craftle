@@ -236,12 +236,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             return get_block_model('block/' + item + '_side')
         except Bad:
             pass
-        '''
-        try:
-            return get_texture('block/' + item + '_side')
-        except Bad:
-            pass
-        '''
+        
         missing.append(item)
         texture = PIL.Image.new('RGBA', (texture_size_inner, texture_size_inner), (0, 0, 0, 0))
         return texture
@@ -250,11 +245,20 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
         item = item_list[item_id]
         item_texture = get_item_texture(item)
         texture.paste(item_texture, (item_id % texture_line * texture_size + texture_size_border, item_id // texture_line * texture_size + texture_size_border))
-        
-    texture.paste(get_texture('gui/container/inventory', resize = False).crop((79, 101, 97, 119)).resize((texture_size, texture_size), PIL.Image.Resampling.NEAREST), (0 * texture_size, ((len(item_list) - 1) // texture_line + 1) * texture_size))
-    texture.save('texture.png')
+    
     print(missing)
     print('missing:', len(missing), '/', len(item_list))
+    
+    last_row = (len(item_list) - 1) // texture_line + 1
+    texture.paste(get_texture('gui/container/inventory', resize = False).crop((79, 101, 97, 119)).resize((texture_size, texture_size), PIL.Image.Resampling.NEAREST), (0, last_row * texture_size))
+    texture.paste(PIL.Image.new('RGBA', (texture_size, texture_size), (255, 127, 127, 127)), (1 * texture_size, last_row * texture_size))
+    texture.paste(PIL.Image.new('RGBA', (texture_size, texture_size), (255, 255, 127, 127)), (2 * texture_size, last_row * texture_size))
+    texture.paste(PIL.Image.new('RGBA', (texture_size, texture_size), (127, 255, 127, 127)), (3 * texture_size, last_row * texture_size))
+    texture.paste(PIL.Image.new('RGBA', (texture_size, texture_size), (127, 255, 255, 127)), (4 * texture_size, last_row * texture_size))
+    texture.paste(PIL.Image.new('RGBA', (texture_size, texture_size), (127, 127, 255, 127)), (5 * texture_size, last_row * texture_size))
+    texture.paste(PIL.Image.new('RGBA', (texture_size, texture_size), (255, 127, 255, 127)), (6 * texture_size, last_row * texture_size))
+    
+    texture.save('texture.png')
 
     with open('script.js', 'w', encoding = 'utf-8') as file:
         file.write('let mc_version = ' + json.dumps(mc_version) + '; let item_list = ' + json.dumps(item_list) + '; let recipe_list = ' + json.dumps(recipe_list) + ';')
