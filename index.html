@@ -125,10 +125,13 @@
 			};
 			
 			r.feMatchClear = tabNode => {
+				mark_list = ['match', 'exist', 'wrong', 'fail']
 				for (let i = 0; i < 3; i++)
 					for (let j = 0; j < 3; j++)
-						for (let name of ['match', 'exist', 'wrong', 'fail'])
-							tabNode.querySelector(`.item.craft.i${i}.j${j}`).classList.remove(name);
+						for (let mark of mark_list)
+							tabNode.querySelector(`.item.craft.i${i}.j${j}`).classList.remove(mark);
+				for (let mark of mark_list)
+					tabNode.querySelector(`.item.result`).classList.remove(mark);
 			};
 			r.feMatch = (tabNode, recipe) => {
 				let maxMatch = 0, maxAnswer = Array(10).fill('fail');
@@ -136,7 +139,7 @@
 					for (let x = 0; x <= 3 - recipe[1]; x++)
 						for (let y = 0; y <= 3 - recipe[2]; y++)
 							for (let z = 0; z <= 1; z++) {
-								let match = 0, exist = 0, answer = Array(9).fill('fail'), itemList = [], recipeList = [];
+								let match = 0, exist = 0, answer = Array(10).fill('fail'), itemList = [], recipeList = [];
 								for (let i = 0; i < 3; i++)
 									for (let j = 0; j < 3; j++)
 										if ((0 <= i - x && i - x < recipe[1] && 0 <= j - y && j - y < recipe[2]) ? !recipe[3][(i - x) * recipe[2] + (j - y)].includes(parseInt(tabNode.querySelector(`.item.craft.i${i}.j${z ? 2 - j : j}`).dataset.id)) : parseInt(tabNode.querySelector(`.item.craft.i${i}.j${z ? 2 - j : j}`).dataset.id) > 0) {
@@ -181,12 +184,16 @@
 								break;
 							}
 					}
+					if (maxMatch == recipe[3].length)
+						maxAnswer[9] = 'match';
 				}
+				
 				r.feMatchClear(tabNode);
 				for (let i = 0; i < 3; i++)
 					for (let j = 0; j < 3; j++)
 						if (parseInt(tabNode.querySelector(`.item.craft.i${i}.j${j}`).dataset.id) > 0)
 							tabNode.querySelector(`.item.craft.i${i}.j${j}`).classList.add(maxAnswer[i * 3 + j]);
+				tabNode.querySelector(`.item.result`).classList.add(maxAnswer[9]);
 			};
 			r.feUpdateItem = (itemNode, id = 0, count = 1) => {
 				itemNode.style.backgroundPosition = "-" + (id % 16) + "00% -" + Math.floor(id / 16) + "00%";
