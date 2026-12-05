@@ -10,32 +10,48 @@
 				grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 1fr;
 			}
 			
+			.item, .item::before, .item::after {
+				background: url(texture.png);
+				background-size: 1600%;
+			}
+			
 			.item {
 				display: flex;
 				position: relative;
-				padding: 6.25%;
-				background: url(texture.png);
-				background-size: 1600%;
-				text-align: center;
-				overflow: hidden;
 				word-break: break-all;
 				aspect-ratio: 1 / 1;
-				align-items: center;
-				justify-content: center;
 				image-rendering: pixelated;
 			}
 			
-			.item::before {
+			.item {
+				padding: 6.25%;
+				text-align: center;
+				overflow: hidden;
+				align-items: center;
+				justify-content: center;
+			}
+			
+			.item::before, .item::after {
 				content: '';
 				position: absolute;
 				left: 0;
 				top: 0;
 				right: 0;
 				bottom: 0;
-				background: url(texture.png);
-				background-size: 1600%;
+			}
+			
+			.item::before {
 				background-position: 0% 100%;
 				z-index: -1;
+			}
+			
+			.item::after {
+				background-position: 0% 0%;
+				z-index: 1;
+			}
+			
+			.item.fail::after {
+				background-position: 100% 100%;
 			}
 			
 			.item.fail {
@@ -45,6 +61,7 @@
 			.item.exist {
 				color: yellow;
 			}
+			
 			.item.match {
 				color: lime;
 			}
