@@ -5,7 +5,7 @@ import io
 import PIL.Image
 
 mc_version = '26.3'
-jar_path = 'version/' + mc_version + '.jar'
+jar_path = 'resource/' + mc_version + '.jar'
 namespace = 'minecraft:'
 empty_item = 'minecraft:air'
 
@@ -88,16 +88,19 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
     texture = PIL.Image.new('RGBA', (texture_line * texture_size, ((len(item_list) - 1) // texture_line + 2) * texture_size), (0, 0, 0, 0))
     
     missing = []
-    def get_texture(name, /, resize = True):
+    def get_texture(name, /, crop = None, resize = (texture_size_inner, texture_size_inner)):
         if name.startswith(namespace):
             name = name[len(namespace):]
         texture_file = 'assets/minecraft/textures/' + name + '.png'
         if texture_file in file_list:
             texture_stream = io.BytesIO(jar.read(texture_file))
             texture_data = PIL.Image.open(texture_stream)
-            texture_data = texture_data.crop((0, 0, texture_data.size[0], texture_data.size[0]))
-            if resize:
-                texture_data = texture_data.resize((texture_size_inner, texture_size_inner), PIL.Image.Resampling.NEAREST)
+            if crop != None:
+                texture_data = texture_data.crop(crop)
+            else:
+                texture_data = texture_data.crop((0, 0, texture_data.size[0], texture_data.size[0]))
+            if resize != None:
+                texture_data = texture_data.resize(resize, PIL.Image.Resampling.NEAREST)
             return texture_data
         else:
             raise Bad()
@@ -143,7 +146,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
                                 model_texture_name = texture_list[model_texture_name[1:]]
                             
                             model_uv = (parse_int(model_uv[0] / 16 * texture_size_inner), parse_int(model_uv[1] / 16 * texture_size_inner), parse_int(model_uv[2] / 16 * texture_size_inner), parse_int(model_uv[3] / 16 * texture_size_inner))
-                            model_texture = get_texture(model_texture_name, resize = False)
+                            model_texture = get_texture(model_texture_name, resize = None)
                             model_texture = model_texture.resize((texture_size_inner, texture_size_inner), PIL.Image.Resampling.NEAREST)
                             
                             model_texture = model_texture.crop(model_uv)
@@ -250,7 +253,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
     print('missing:', len(missing), '/', len(item_list))
     
     last_row = (len(item_list) - 1) // texture_line + 1
-    texture.paste(get_texture('gui/container/inventory', resize = False).crop((79, 101, 97, 119)).resize((texture_size, texture_size), PIL.Image.Resampling.NEAREST), (0, last_row * texture_size))
+    texture.paste(get_texture('gui/container/inventory', crop = (79, 101, 97, 119), resize = (texture_size, texture_size)), (0, last_row * texture_size))
     texture.paste(PIL.Image.new('RGBA', (texture_size, texture_size), (255, 127, 127, 127)), (1 * texture_size, last_row * texture_size))
     texture.paste(PIL.Image.new('RGBA', (texture_size, texture_size), (255, 255, 127, 127)), (2 * texture_size, last_row * texture_size))
     texture.paste(PIL.Image.new('RGBA', (texture_size, texture_size), (127, 255, 127, 127)), (3 * texture_size, last_row * texture_size))
