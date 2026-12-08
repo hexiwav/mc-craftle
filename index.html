@@ -5,8 +5,9 @@
 		<style>
 			.tab {
 				display: grid;
-				max-width: 256mm;
+				max-width: 224mm;
 				margin: auto;
+				grid-template-rows: 1fr 1fr 1fr 1fr 1fr;
 				grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 1fr;
 			}
 			
@@ -34,20 +35,17 @@
 			.item::before, .item::after {
 				content: '';
 				position: absolute;
-				left: 0;
-				top: 0;
-				right: 0;
-				bottom: 0;
+				inset: 0;
 			}
 			
 			.item::before {
 				background-position: 0% 100%;
-				z-index: -1;
+				z-index: -2;
 			}
 			
 			.item::after {
 				background-position: 0% 0%;
-				z-index: 1;
+				z-index: -1;
 			}
 			
 			.item.fail::after {
@@ -64,6 +62,37 @@
 			
 			.item.wrong::after {
 				background-position: -600% 100%;
+			}
+			
+			.over {
+				display: flex;
+				position: fixed;
+				inset: 0;
+				background: rgb(0 0 0 / 0.8);
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				z-index: 1;
+			}
+			
+			.scroll {
+				max-width: 288mm;
+				max-height: 160mm;
+				overflow: auto scroll;
+			}
+			
+			.pack {
+				display: grid;
+				margin: auto;
+				grid-template-rows: 1fr 1fr;
+				grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr;
+			}
+			
+			.search {
+				position: sticky;
+				top: 0;
+				grid-area: 1 / 1 / 2 / 10;
+				z-index: 1;
 			}
 		</style>
 	</head>
@@ -238,11 +267,55 @@
 			
 			r.fSeekItem = itemNode => {
 				if (r.eActiveTab.contains(itemNode) && itemNode.classList.contains('craft')) {
-					r.feUpdateItem(itemNode, r.fItemNameToId(prompt('item name')));
-					r.feUpdateTab(r.eActiveTab);
+					let overNode = r.feNew();
+					overNode.classList.add('over');
+					let scrollNode = r.feNew('div', overNode);
+					scrollNode.classList.add('scroll');
+					let packNode = r.feNew('div', scrollNode);
+					packNode.classList.add('pack');
+					let searchNode = r.feNew('input', packNode);
+					searchNode.classList.add('search');
+					let itemNodeList = [];
+					for (let item of r.dPopularItem) {
+						let itemNodeNew = r.feNewItem(item, packNode);
+						itemNodeList.push(itemNodeNew);
+						itemNodeNew.addEventListener('click', () => {
+							overNode.remove();
+							if (item != 'air') {
+								r.dPopularItem.shift(1);
+								r.dPopularItem = r.dPopularItem.filter(x => x != item);
+								r.dPopularItem.unshift('air', item);
+							}
+							r.feUpdateItem(itemNode, r.fItemNameToId(item));
+							r.feUpdateTab(r.eActiveTab);
+						});
+					}
+					overNode.addEventListener('click', () => {
+						if (event.target == overNode) {
+							overNode.remove();
+							r.feUpdateItem(itemNode, 0);
+							r.feUpdateTab(r.eActiveTab);
+						}
+					});
+					searchNode.addEventListener('input', () => {
+						let reg = new RegExp(searchNode.value);
+						for (let itemNodeNew of itemNodeList) {
+							if (reg.test(r.fItemIdToName(itemNodeNew.dataset.id)))
+								itemNodeNew.style.display = '';
+							else
+								itemNodeNew.style.display = 'none';
+						}
+					});
+					searchNode.focus();
 				}
 			};
 			
+			r.dPopularItem = Array(item_list.length).fill().map((x, i) => item_list[i]);
+			r.dPopularItem.shift(1);
+			r.dPopularItem.sort((x, y) => {
+				return x.localeCompare(y);
+			});
+			r.dPopularItem.unshift('air');
 			r.fLoad = () => {
 				r.eRoot.replaceChildren();
 				r.eActiveTab = r.feNewTab();
