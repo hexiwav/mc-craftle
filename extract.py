@@ -122,8 +122,6 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
                     elif model_data['textures'][texture_name].startswith('#'):
                         if model_data['textures'][texture_name][1:] in texture_list.keys():
                             texture_list[texture_name] = texture_list[model_data['textures'][texture_name][1:]]
-                    elif texture_name == 'all':
-                        texture_list[texture_name] = item
                     else:
                         texture_list[texture_name] = model_data['textures'][texture_name]
             
