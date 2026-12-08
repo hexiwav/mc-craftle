@@ -21,9 +21,9 @@ def parse_int(x):
 with zipfile.ZipFile(jar_path, 'r') as jar:
     file_list = list(jar.namelist());
     version_file = 'version.json'
-    assert version_file in file_list, "version.json not found"
+    assert version_file in file_list, 'version.json not found'
     version_data = json.loads(jar.read(version_file))
-    assert version_data['world_version'] >= 3946, "version too old"
+    assert version_data['world_version'] >= 3946, 'version too old'
     
     item_list = []
     recipe_list = []
@@ -89,6 +89,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
     
     missing = []
     def get_texture(name, /, crop = None, resize = (texture_size_inner, texture_size_inner)):
+        #print('get_texture', name)
         if name.startswith(namespace):
             name = name[len(namespace):]
         texture_file = 'assets/minecraft/textures/' + name + '.png'
@@ -106,6 +107,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             raise Bad()
     
     def get_block_model(name, /, texture_list = {}, face_list = ['north', 'east', 'up']):
+        #print('get_block_model', name, texture_list)
         if name.startswith(namespace):
             name = name[len(namespace):]
         model_file = 'assets/minecraft/models/' + name + '.json'
@@ -114,50 +116,81 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             model_data = json.loads(jar.read(model_file))
             if 'textures' in model_data.keys():
                 texture_list = texture_list.copy()
-                texture_list.update(model_data['textures'])
-                texture_list_old = {}
-                
-                while texture_list != texture_list_old:
-                    texture_list_old = texture_list.copy()
-                    for texture_name in texture_list:
-                        if type(texture_list[texture_name]) == dict:
-                            texture_list[texture_name] = texture_list[texture_name]['sprite']
-                        if texture_list[texture_name].startswith('#'):
-                            texture_list[texture_name] = texture_list[texture_list[texture_name][1:]]
+                for texture_name in model_data['textures'].keys():
+                    if type(model_data['textures'][texture_name]) == dict:
+                        texture_list[texture_name] = model_data['textures'][texture_name]['sprite']
+                    elif model_data['textures'][texture_name].startswith('#'):
+                        if model_data['textures'][texture_name][1:] in texture_list.keys():
+                            texture_list[texture_name] = texture_list[model_data['textures'][texture_name][1:]]
+                    elif texture_name == 'all':
+                        texture_list[texture_name] = item
+                    else:
+                        texture_list[texture_name] = model_data['textures'][texture_name]
             
             if 'elements' in model_data.keys():
                 texture = PIL.Image.new('RGBA', (texture_size_inner, texture_size_inner), (0, 0, 0, 0))
                 
-                for model_element in model_data['elements']:
+                for face in face_list:
                     model_element_valid = False
-                    for face in face_list:
+                    
+                    for model_element in model_data['elements']:
                         if face in model_element['faces'].keys():
-                            if 'uv' in model_element['faces'][face].keys():
-                                model_uv = model_element['faces'][face]['uv']
-                            else:
-                                model_uv = (0, 0, 16, 16)
+                            flip = [False, False]
+                            
+                            model_uv = (0, 0, 16, 16)
+                            if face == 'north':
+                                model_uv = (16 - model_element['to'][0], 16 - model_element['to'][1], 16 - model_element['from'][0], 16 - model_element['from'][1])
+                            elif face == 'south':
+                                model_uv = (model_element['from'][0], 16 - model_element['to'][1], model_element['to'][0], 16 - model_element['from'][1])
+                            elif face == 'up':
+                                model_uv = (model_element['from'][0], model_element['from'][2], model_element['to'][0], model_element['to'][2])
+                            elif face == 'down':
+                                model_uv = (model_element['from'][0], 16 - model_element['to'][2], model_element['to'][0], 16 - model_element['from'][2])
+                            elif face == 'east':
+                                model_uv = (16 - model_element['to'][2], 16 - model_element['to'][1], 16 - model_element['from'][2], 16 - model_element['from'][1])
+                            elif face == 'west':
+                                model_uv = (model_element['from'][2], 16 - model_element['to'][1], model_element['to'][2], 16 - model_element['from'][1])
                             if model_uv[0] > model_uv[2]:
+                                flip[0] = not flip[0]
                                 model_uv = (model_uv[2], model_uv[1], model_uv[0], model_uv[3])
                             if model_uv[1] > model_uv[3]:
+                                flip[1] = not flip[1]
                                 model_uv = (model_uv[0], model_uv[3], model_uv[2], model_uv[1])
                             
+                            texture_uv = model_uv
+                            model_uv = (parse_int(model_uv[0] / 16 * texture_size_inner), parse_int(model_uv[1] / 16 * texture_size_inner))
+                            
+                            if 'uv' in model_element['faces'][face].keys():
+                                texture_uv = model_element['faces'][face]['uv']
+                            if texture_uv[0] > texture_uv[2]:
+                                flip[0] = not flip[0]
+                                texture_uv = (texture_uv[2], texture_uv[1], texture_uv[0], texture_uv[3])
+                            if texture_uv[1] > texture_uv[3]:
+                                flip[1] = not flip[1]
+                                texture_uv = (texture_uv[0], texture_uv[3], texture_uv[2], texture_uv[1])
+                            texture_uv = (parse_int(texture_uv[0] / 16 * texture_size_inner), parse_int(texture_uv[1] / 16 * texture_size_inner), parse_int(texture_uv[2] / 16 * texture_size_inner), parse_int(texture_uv[3] / 16 * texture_size_inner))
+                            
                             model_texture_name = model_element['faces'][face]['texture']
+                            if model_texture_name == 'all':
+                                model_texture_name = name
                             if model_texture_name.startswith('#'):
                                 model_texture_name = texture_list[model_texture_name[1:]]
                             
-                            model_uv = (parse_int(model_uv[0] / 16 * texture_size_inner), parse_int(model_uv[1] / 16 * texture_size_inner), parse_int(model_uv[2] / 16 * texture_size_inner), parse_int(model_uv[3] / 16 * texture_size_inner))
                             model_texture = get_texture(model_texture_name, resize = None)
                             model_texture = model_texture.resize((texture_size_inner, texture_size_inner), PIL.Image.Resampling.NEAREST)
+                            model_texture = model_texture.crop(texture_uv)
+                            if flip[0]:
+                                model_texture = model_texture.transpose(PIL.Image.Transpose.FLIP_LEFT_RIGHT)
+                            if flip[1]:
+                                model_texture = model_texture.transpose(PIL.Image.Transpose.FLIP_TOP_BOTTOM)
                             
-                            model_texture = model_texture.crop(model_uv)
-                            texture.paste(model_texture, (model_uv[0], model_uv[1]))
+                            texture.paste(model_texture, model_uv)
                             model_element_valid = True
-                            break
                     
-                    if not model_element_valid:
-                        raise Bad()
+                    if model_element_valid:
+                        return texture
                 
-                return texture
+                raise Bad()
                 
             elif 'parent' in model_data.keys():
                 return get_block_model(model_data['parent'], texture_list, face_list)
@@ -168,6 +201,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             raise Bad()
     
     def get_item_model(name):
+        #print('get_item_model', name)
         if name.startswith(namespace):
             name = name[len(namespace):]
         model_file = 'assets/minecraft/models/' + name + '.json'
@@ -182,6 +216,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             raise Bad()
     
     def get_item_texture(item):
+        #print('get_item_texture', item)
         if item == 'air':
             return PIL.Image.new('RGBA', (texture_size, texture_size), (0, 0, 0, 0))
         
@@ -203,12 +238,24 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
         if item == 'beehive':
             return get_block_model('block/beehive_honey')
         
+        if item == 'heavy_core':
+            return get_block_model('block/heavy_core')
+        
         wax_start = 'waxed_'
         if item.startswith(wax_start):
             return get_item_texture(item[len(wax_start):])
         
-        if item.endswith('_log') or item.endswith('_stem'):
-            return get_texture('block/' + item + '_top')
+        if item.endswith('_log') or item.endswith('_stem') or item.endswith('_button'):
+            return get_block_model('block/' + item, face_list = ['up'])
+        
+        if item.endswith('_wall') or item.endswith('_fence'):
+            return get_block_model('block/' + item + '_post')
+        
+        if item.endswith('_shelf'):
+            return get_texture('block/' + item, crop = (0, 0, texture_size_inner, texture_size_inner))
+        
+        if item.startswith('leather_'):
+            return PIL.Image.alpha_composite(get_texture('item/' + item).convert('RGBA'), get_texture('item/' + item + '_overlay').convert('RGBA'))
         
         try:
             return get_item_model('item/' + item)
@@ -226,9 +273,14 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             pass
         
         try:
-            return get_texture('block/' + item + '_head_up') # bed
-        except Bad:
+            #return get_texture('block/' + item + '_head_up') # bed
+            print(item)
+            return get_block_model('block/' + item + '_head', face_list = ['up']) # bed
+        except Bad as e:
+            if (item.endswith('bed')):
+                raise
             pass
+        print('!!!!!!!!!!!!!!!!!!!!!!!', item)
         
         try:
             return get_texture('item/' + item + '_00') # clock and compass
