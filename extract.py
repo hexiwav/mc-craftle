@@ -246,6 +246,10 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
         if item.endswith('_log') or item.endswith('_stem') or item.endswith('_button'):
             return get_block_model('block/' + item, face_list = ['up'])
         
+        if item.endswith('_bed'):
+            print(item)
+            return get_block_model('block/' + item + '_head', face_list = ['up'])
+        
         if item.endswith('_wall') or item.endswith('_fence'):
             return get_block_model('block/' + item + '_post')
         
@@ -269,16 +273,6 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             return get_texture('block/' + item)
         except Bad:
             pass
-        
-        try:
-            #return get_texture('block/' + item + '_head_up') # bed
-            print(item)
-            return get_block_model('block/' + item + '_head', face_list = ['up']) # bed
-        except Bad as e:
-            if (item.endswith('bed')):
-                raise
-            pass
-        print('!!!!!!!!!!!!!!!!!!!!!!!', item)
         
         try:
             return get_texture('item/' + item + '_00') # clock and compass
