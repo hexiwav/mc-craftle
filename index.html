@@ -32,6 +32,10 @@
 				justify-content: center;
 			}
 			
+			.item.hide {
+				display: none;
+			}
+			
 			.item::before, .item::after {
 				content: '';
 				position: absolute;
@@ -213,6 +217,15 @@
 								break;
 							}
 					}
+					for (let k = maxMatch; k < recipe[3].length; k++) {
+						let flag = true;
+						for (let i = 0; i < 3 && flag; i++)
+							for (let j = 0; j < 3 && flag; j++)
+								if (maxAnswer[i * 3 + j] == 'fail' && parseInt(tabNode.querySelector(`.item.craft.i${i}.j${j}`).dataset.id) != 0) {
+									maxAnswer[i * 3 + j] = 'wrong';
+									flag = false;
+								}
+					}
 					if (maxMatch == recipe[3].length)
 						maxAnswer[9] = 'match';
 				}
@@ -281,11 +294,8 @@
 						itemNodeList.push(itemNodeNew);
 						itemNodeNew.addEventListener('click', () => {
 							overNode.remove();
-							if (item != 'air') {
-								r.dPopularItem.shift(1);
-								r.dPopularItem = r.dPopularItem.filter(x => x != item);
-								r.dPopularItem.unshift('air', item);
-							}
+							r.dPopularItem = r.dPopularItem.filter(x => x != item);
+							r.dPopularItem.unshift(item);
 							r.feUpdateItem(itemNode, r.fItemNameToId(item));
 							r.feUpdateTab(r.eActiveTab);
 						});
@@ -298,13 +308,31 @@
 						}
 					});
 					searchNode.addEventListener('input', () => {
-						let reg = new RegExp(searchNode.value);
+						let reg = new RegExp(searchNode.value, 'i');
 						for (let itemNodeNew of itemNodeList) {
 							if (reg.test(r.fItemIdToName(itemNodeNew.dataset.id)))
-								itemNodeNew.style.display = '';
+								itemNodeNew.classList.remove('hide');
 							else
-								itemNodeNew.style.display = 'none';
+								itemNodeNew.classList.add('hide');
 						}
+					});
+					searchNode.addEventListener('keydown', () => {
+						if (event.key == 'Escape')
+							if (searchNode.value == '') {
+								overNode.remove();
+								r.feUpdateItem(itemNode, 0);
+								r.feUpdateTab(r.eActiveTab);
+							}
+							else {
+								searchNode.value = '';
+								for (let itemNodeNew of itemNodeList)
+									itemNodeNew.classList.remove('hide');
+							}
+						else if (event.key == 'Enter')
+							packNode.querySelectorAll(':not(.hide)')[1]?.click();
+						else if (parseInt(event.key) > 0)
+							packNode.querySelectorAll(':not(.hide)')[parseInt(event.key)]?.click();
+						console.log(event.key)
 					});
 					searchNode.focus();
 				}
