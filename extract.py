@@ -5,7 +5,8 @@ import io
 import PIL.Image
 
 mc_version = '26.3'
-jar_path = 'resource/' + mc_version + '.jar'
+jar_path = 'resource\\' + mc_version + '.jar'
+lang_path = 'resource\\lang\\'
 namespace = 'minecraft:'
 empty_item = 'minecraft:air'
 
@@ -16,7 +17,7 @@ def parse_int(x):
     if 0.49 < x - int(x) < 0.51:
         return int(x + 1) // 2 * 2
     else:
-        return int(x + 0.5)    
+        return int(x + 0.5)
 
 with zipfile.ZipFile(jar_path, 'r') as jar:
     file_list = list(jar.namelist());
@@ -247,8 +248,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             return get_block_model('block/' + item, face_list = ['up'])
         
         if item.endswith('_bed'):
-            print(item)
-            return get_block_model('block/' + item + '_head', face_list = ['up'])
+            return get_block_model('block/' + item + '_head', face_list = ['up']) # todo: straw bed
         
         if item.endswith('_wall') or item.endswith('_fence'):
             return get_block_model('block/' + item + '_post')
@@ -304,8 +304,31 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
     texture.paste(PIL.Image.new('RGBA', (texture_size, texture_size), (127, 255, 255, 127)), (4 * texture_size, last_row * texture_size))
     texture.paste(PIL.Image.new('RGBA', (texture_size, texture_size), (127, 127, 255, 127)), (5 * texture_size, last_row * texture_size))
     texture.paste(PIL.Image.new('RGBA', (texture_size, texture_size), (255, 127, 255, 127)), (6 * texture_size, last_row * texture_size))
+    texture.paste(get_texture('gui/sprites/icon/language', resize = None), (7 * texture_size + texture_size_border, last_row * texture_size + texture_size_border))
     
     texture.save('texture.png')
 
-    with open('script.js', 'w', encoding = 'utf-8') as file:
-        file.write('let mc_version = ' + json.dumps(mc_version) + '; let item_list = ' + json.dumps(item_list) + '; let recipe_list = ' + json.dumps(recipe_list) + ';')
+translate_list = []
+for lang_file in os.listdir(lang_path):
+    lang_translate_list = []
+    with open(os.path.join(lang_path, lang_file)) as file:
+        lang_data = json.loads(file.read())
+    try:
+        for item in item_list:
+            if item == 'air':
+                lang_translate_list.append(lang_data['language.name'] + ' (' + lang_data['language.region'] + ')')
+            elif 'item.minecraft.' + item in lang_data.keys():
+                lang_translate_list.append(lang_data['item.minecraft.' + item])
+            elif 'block.minecraft.' + item in lang_data.keys():
+                lang_translate_list.append(lang_data['block.minecraft.' + item])
+            else:
+                raise Bad()
+        translate_list.append(lang_translate_list)
+    except Bad:
+        pass
+
+with open('script.js', 'w', encoding = 'utf-8') as file:
+    file.write('let mc_version = ' + json.dumps(mc_version)
+    + '; let item_list = ' + json.dumps(item_list)
+    + '; let recipe_list = ' + json.dumps(recipe_list)
+    + '; let translate_list = ' + json.dumps(translate_list) + ';')

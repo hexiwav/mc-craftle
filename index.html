@@ -68,6 +68,10 @@
 				background-position: -600% 100%;
 			}
 			
+			.item.setting::after {
+				background-position: -700% 100%;
+			}
+			
 			.over {
 				display: flex;
 				position: fixed;
@@ -111,6 +115,9 @@
 			r.fItemNameToId = name => {
 				let id = item_list.indexOf(name);
 				return id > 0 ? id : 0;
+			};
+			r.fItemIdToTranslate = id => {
+				return id > 0 ? r.dTranslateList[r.dLanguage][id] ?? r.dTranslateList[r.dLanguage][0] : '';
 			};
 			
 			r.feNew = (type = 'div', parent = r.eRoot) => {
@@ -237,10 +244,12 @@
 							tabNode.querySelector(`.item.craft.i${i}.j${j}`).classList.add(maxAnswer[i * 3 + j]);
 				tabNode.querySelector(`.item.result`).classList.add(maxAnswer[9]);
 			};
-			r.feUpdateItem = (itemNode, id = 0, count = 1) => {
-				itemNode.style.backgroundPosition = "-" + (id % 16) + "00% -" + Math.floor(id / 16) + "00%";
-				itemNode.dataset.id = id;
-				itemNode.replaceChildren(r.fItemIdToName(id) + (count > 1 ? ` *${count}` : ''));
+			r.feUpdateItem = (itemNode, id = -1, count = 1) => {
+				if (id >= 0) {
+					itemNode.style.backgroundPosition = "-" + (id % 16) + "00% -" + Math.floor(id / 16) + "00%";
+					itemNode.dataset.id = id;
+				}
+				itemNode.replaceChildren(r.fItemIdToTranslate(itemNode.dataset.id) + (count > 1 ? ` *${count}` : ''));
 			};
 			r.feUpdateTab = tabNode => {
 				let result = r.fCraft(tabNode);
@@ -254,27 +263,35 @@
 				let itemNode = r.feNew('div', parent);
 				itemNode.classList.add('item');
 				r.feUpdateItem(itemNode, r.fItemNameToId(item));
-				itemNode.addEventListener('click', event => r.fSeekItem(itemNode));
+				itemNode.addEventListener('click', () => r.fSeekItem(itemNode));
 				return itemNode;
 			};
-			r.feNewTab = () => {
+			r.feNewTab = (preset = 'craft') => {
 				let tabNode = r.feNew();
 				tabNode.classList.add('tab');
-				craft = []
-				for (let i = 0; i < 3; i++)
-					for (let j = 0; j < 3; j++) {
-						itemNode = r.feNewItem('air', tabNode);
-						itemNode.style.gridArea = `${i + 2} / ${j + 2}`;
-						itemNode.dataset.i = i;
-						itemNode.dataset.j = j;
-						itemNode.classList.add('craft');
-						itemNode.classList.add(`i${i}`);
-						itemNode.classList.add(`j${j}`);
-						craft.push(itemNode);
-					}
-				result = r.feNewItem('air', tabNode);
-				result.style.gridArea = '3 / 6';
-				result.classList.add('result');
+				if (preset == 'craft') {
+					craft = []
+					for (let i = 0; i < 3; i++)
+						for (let j = 0; j < 3; j++) {
+							let itemNode = r.feNewItem('air', tabNode);
+							itemNode.style.gridArea = `${i + 2} / ${j + 2}`;
+							itemNode.dataset.i = i;
+							itemNode.dataset.j = j;
+							itemNode.classList.add('craft');
+							itemNode.classList.add(`i${i}`);
+							itemNode.classList.add(`j${j}`);
+							craft.push(itemNode);
+						}
+					result = r.feNewItem('air', tabNode);
+					result.style.gridArea = '3 / 6';
+					result.classList.add('result');
+				}
+				else if (preset == 'setting') {
+					let languageNode = r.feNew();
+					languageNode.classList.add('item');
+					languageNode.classList.add('setting');
+					languageNode.addEventListener('click', () => r.fSeekLanguage(languageNode));
+				}
 				return tabNode;
 			};
 			
@@ -336,6 +353,58 @@
 					searchNode.focus();
 				}
 			};
+			r.fSeekLanguage = languageNode => {
+				let overNode = r.feNew();
+				overNode.classList.add('over');
+				let scrollNode = r.feNew('div', overNode);
+				scrollNode.classList.add('scroll');
+				let packNode = r.feNew('div', scrollNode);
+				packNode.classList.add('pack');
+				let searchNode = r.feNew('input', packNode);
+				searchNode.classList.add('search');
+				let languageNodeList = [];
+				for (let i = 0; i < r.dTranslateList.length; i++) {
+					let language = r.dTranslateList[i];
+					let languageNodeNew = r.feNew('div', packNode);
+					languageNodeList.push(languageNodeNew);
+					languageNodeNew.classList.add('item');
+					languageNodeNew.dataset.name = language[0];
+					languageNodeNew.replaceChildren(language[0]);
+					languageNodeNew.addEventListener('click', () => {
+						overNode.remove();
+						r.dLanguage = i;
+						r.eRoot.querySelectorAll('.item').forEach(itemNode => r.feUpdateItem(itemNode));
+					});
+				}
+				overNode.addEventListener('click', () => {
+					if (event.target == overNode)
+						overNode.remove();
+				});
+				searchNode.addEventListener('input', () => {
+					let reg = new RegExp(searchNode.value, 'i');
+					for (let languageNodeNew of languageNodeList) {
+						if (reg.test(languageNodeNew.dataset.name))
+							languageNodeNew.classList.remove('hide');
+						else
+							languageNodeNew.classList.add('hide');
+					}
+				});
+				searchNode.addEventListener('keydown', () => {
+					if (event.key == 'Escape')
+						if (searchNode.value == '')
+							overNode.remove();
+						else {
+							searchNode.value = '';
+							for (let languageNodeNew of languageNodeList)
+								languageNodeNew.classList.remove('hide');
+						}
+					else if (event.key == 'Enter')
+						packNode.querySelectorAll(':not(.hide)')[1]?.click();
+					else if (parseInt(event.key) > 0)
+						packNode.querySelectorAll(':not(.hide)')[parseInt(event.key)]?.click();
+				});
+				searchNode.focus();
+			};
 			
 			r.dPopularItem = Array(item_list.length).fill().map((x, i) => item_list[i]);
 			r.dPopularItem.shift(1);
@@ -343,8 +412,14 @@
 				return x.localeCompare(y);
 			});
 			r.dPopularItem.unshift('air');
+			r.dTranslateList = Array(translate_list.length).fill().map((x, i) => translate_list[i]);
+			r.dTranslateList.sort((x, y) => {
+				return x[0].localeCompare(y[0]);
+			});
 			r.fLoad = () => {
 				r.eRoot.replaceChildren();
+				r.dLanguage = 0;
+				r.feNewTab('setting');
 				r.eActiveTab = r.feNewTab();
 				r.dActiveRecipe = recipe_list[Math.floor(Math.random() * recipe_list.length)];
 			};
