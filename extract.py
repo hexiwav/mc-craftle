@@ -331,4 +331,4 @@ with open('script.js', 'w', encoding = 'utf-8') as file:
     file.write('let mc_version = ' + json.dumps(mc_version)
     + '; let item_list = ' + json.dumps(item_list)
     + '; let recipe_list = ' + json.dumps(recipe_list)
-    + '; let translate_list = ' + json.dumps(translate_list) + ';')
+    + '; let translate_list = ' + json.dumps(translate_list, ensure_ascii = False) + ';')
