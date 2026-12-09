@@ -307,8 +307,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
     texture.paste(get_texture('gui/sprites/icon/language', resize = None), (7 * texture_size + texture_size_border, last_row * texture_size + texture_size_border))
     
     texture.save('texture.png')
-
-    translate_list = []
+    
     english_translate_list = []
     english_data = json.loads(jar.read('assets/minecraft/lang/en_us.json'))
     for item in item_list:
@@ -320,8 +319,14 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             english_translate_list.append(english_data['block.minecraft.' + item])
         else:
             raise Bad()
-    translate_list.append(english_translate_list)
-    for lang_file in os.listdir(lang_path):
+    with open('locale\\en_us.json', 'w', encoding = 'utf-8') as file:
+        file.write(json.dumps(english_translate_list))
+
+locale_list = [['en_us', english_translate_list[0]]]
+for lang_file in os.listdir(lang_path):
+    lang_file_end = '.json'
+    if lang_file.endswith(lang_file_end):
+        lang = lang_file[:-len(lang_file_end)]
         lang_translate_list = []
         with open(os.path.join(lang_path, lang_file)) as file:
             lang_data = json.loads(file.read())
@@ -335,12 +340,16 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
                     lang_translate_list.append(lang_data['block.minecraft.' + item])
                 else:
                     raise Bad()
-            translate_list.append(lang_translate_list)
         except Bad:
             pass
+        locale_list.append([lang, lang_translate_list[0]])
+        with open('locale\\' + lang + '.json', 'w', encoding = 'utf-8') as file:
+            file.write(json.dumps(lang_translate_list))
+print(locale_list)
 
 with open('script.js', 'w', encoding = 'utf-8') as file:
     file.write('let mc_version = ' + json.dumps(mc_version)
     + '; let item_list = ' + json.dumps(item_list)
     + '; let recipe_list = ' + json.dumps(recipe_list)
-    + '; let translate_list = ' + json.dumps(translate_list, ensure_ascii = False) + ';')
+    + '; let locale_list = ' + json.dumps(locale_list)
+    + ';')
