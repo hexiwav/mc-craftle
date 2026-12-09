@@ -252,6 +252,7 @@
 					itemNode.style.backgroundPosition = "-" + (id % 16) + "00% -" + Math.floor(id / 16) + "00%";
 					itemNode.dataset.id = id;
 				}
+				itemNode.dataset.name = r.fItemIdToTranslate(itemNode.dataset.id);
 				itemNode.replaceChildren(r.fItemIdToTranslate(itemNode.dataset.id) + (count > 1 ? ` *${count}` : ''));
 			};
 			r.feUpdateTab = tabNode => {
@@ -331,12 +332,23 @@
 						}
 					});
 					searchNode.addEventListener('input', () => {
-						let reg = new RegExp(searchNode.value, 'i');
-						for (let itemNodeNew of itemNodeList) {
-							if (reg.test(r.fItemIdToName(itemNodeNew.dataset.id)))
-								itemNodeNew.classList.remove('hide');
-							else
-								itemNodeNew.classList.add('hide');
+						if (searchNode.value.startsWith(':')) {
+							let reg = new RegExp(searchNode.value.substr(1), 'i');
+							for (let itemNodeNew of itemNodeList) {
+								if (reg.test(r.fItemIdToName(itemNodeNew.dataset.id)))
+									itemNodeNew.classList.remove('hide');
+								else
+									itemNodeNew.classList.add('hide');
+							}
+						}
+						else {
+							let reg = new RegExp(searchNode.value, 'i');
+							for (let itemNodeNew of itemNodeList) {
+								if (reg.test(itemNodeNew.dataset.name))
+									itemNodeNew.classList.remove('hide');
+								else
+									itemNodeNew.classList.add('hide');
+							}
 						}
 					});
 					searchNode.addEventListener('keydown', () => {
@@ -418,10 +430,14 @@
 				return x.localeCompare(y);
 			});
 			r.dPopularItem.unshift('air');
+			
 			r.dTranslateList = Array(translate_list.length).fill().map((x, i) => translate_list[i]);
+			r.dTranslateList.shift(1);
 			r.dTranslateList.sort((x, y) => {
 				return x[0].localeCompare(y[0]);
 			});
+			r.dTranslateList.unshift(translate_list[0]);
+			
 			r.fLoad = () => {
 				r.eRoot.replaceChildren();
 				r.dLanguage = 0;

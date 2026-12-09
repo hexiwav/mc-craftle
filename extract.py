@@ -308,24 +308,36 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
     
     texture.save('texture.png')
 
-translate_list = []
-for lang_file in os.listdir(lang_path):
-    lang_translate_list = []
-    with open(os.path.join(lang_path, lang_file)) as file:
-        lang_data = json.loads(file.read())
-    try:
-        for item in item_list:
-            if item == 'air':
-                lang_translate_list.append(lang_data['language.name'] + ' (' + lang_data['language.region'] + ')')
-            elif 'item.minecraft.' + item in lang_data.keys():
-                lang_translate_list.append(lang_data['item.minecraft.' + item])
-            elif 'block.minecraft.' + item in lang_data.keys():
-                lang_translate_list.append(lang_data['block.minecraft.' + item])
-            else:
-                raise Bad()
-        translate_list.append(lang_translate_list)
-    except Bad:
-        pass
+    translate_list = []
+    english_translate_list = []
+    english_data = json.loads(jar.read('assets/minecraft/lang/en_us.json'))
+    for item in item_list:
+        if item == 'air':
+            english_translate_list.append(english_data['language.name'] + ' (' + english_data['language.region'] + ')')
+        elif 'item.minecraft.' + item in english_data.keys():
+            english_translate_list.append(english_data['item.minecraft.' + item])
+        elif 'block.minecraft.' + item in english_data.keys():
+            english_translate_list.append(english_data['block.minecraft.' + item])
+        else:
+            raise Bad()
+    translate_list.append(english_translate_list)
+    for lang_file in os.listdir(lang_path):
+        lang_translate_list = []
+        with open(os.path.join(lang_path, lang_file)) as file:
+            lang_data = json.loads(file.read())
+        try:
+            for item in item_list:
+                if item == 'air':
+                    lang_translate_list.append(lang_data['language.name'] + ' (' + lang_data['language.region'] + ')')
+                elif 'item.minecraft.' + item in lang_data.keys():
+                    lang_translate_list.append(lang_data['item.minecraft.' + item])
+                elif 'block.minecraft.' + item in lang_data.keys():
+                    lang_translate_list.append(lang_data['block.minecraft.' + item])
+                else:
+                    raise Bad()
+            translate_list.append(lang_translate_list)
+        except Bad:
+            pass
 
 with open('script.js', 'w', encoding = 'utf-8') as file:
     file.write('let mc_version = ' + json.dumps(mc_version)
