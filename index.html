@@ -7,8 +7,15 @@
 				display: grid;
 				max-width: 224mm;
 				margin: auto;
-				grid-template-rows: 1fr 1fr 1fr 1fr 1fr;
 				grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 1fr;
+			}
+			.tab.craft {
+				grid-template-rows: 1fr 1fr 1fr 1fr 1fr;
+			}
+			.tab.setting {
+				position: sticky;
+				top: 0;
+				grid-template-rows: 1fr;
 			}
 			
 			.item, .item::before, .item::after {
@@ -55,19 +62,15 @@
 			.item.fail::after {
 				background-position: -100% 100%;
 			}
-			
 			.item.exist::after {
 				background-position: -200% 100%;
 			}
-			
 			.item.match::after {
 				background-position: -300% 100%;
 			}
-			
 			.item.wrong::after {
 				background-position: -600% 100%;
 			}
-			
 			.item.setting::after {
 				background-position: -700% 100%;
 			}
@@ -165,7 +168,7 @@
 			};
 			
 			r.feMatchClear = tabNode => {
-				mark_list = ['match', 'exist', 'wrong', 'fail']
+				let mark_list = ['match', 'exist', 'wrong', 'fail']
 				for (let i = 0; i < 3; i++)
 					for (let j = 0; j < 3; j++)
 						for (let mark of mark_list)
@@ -270,7 +273,8 @@
 				let tabNode = r.feNew();
 				tabNode.classList.add('tab');
 				if (preset == 'craft') {
-					craft = []
+					tabNode.classList.add('craft');
+					let craft = []
 					for (let i = 0; i < 3; i++)
 						for (let j = 0; j < 3; j++) {
 							let itemNode = r.feNewItem('air', tabNode);
@@ -287,9 +291,11 @@
 					result.classList.add('result');
 				}
 				else if (preset == 'setting') {
-					let languageNode = r.feNew();
+					tabNode.classList.add('setting');
+					let languageNode = r.feNew('div', tabNode);
 					languageNode.classList.add('item');
 					languageNode.classList.add('setting');
+					languageNode.style.gridArea = `1 / 4`;
 					languageNode.addEventListener('click', () => r.fSeekLanguage(languageNode));
 				}
 				return tabNode;
