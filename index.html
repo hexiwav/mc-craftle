@@ -307,6 +307,12 @@
 					return response.json();
 				}).then(json => {
 					r.dItemLocaleList = json;
+					r.dPopularItem = item_list.map(item => item);
+					r.dPopularItem.shift(1);
+					r.dPopularItem.sort((x, y) => {
+						return r.fItemIdToLocale(r.fItemNameToId(x)).localeCompare(r.fItemIdToLocale(r.fItemNameToId(y)));
+					});
+					r.dPopularItem.unshift('air');
 					r.eRoot.querySelectorAll('.item').forEach(itemNode => r.feUpdateItem(itemNode));
 				});
 			};
