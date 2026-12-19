@@ -27,51 +27,85 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
     assert version_data['world_version'] >= 3946, 'version too old'
     
     item_list = []
-    recipe_list = []
+    recipe_list = set()
     def get_item_id(item):
         if item.startswith(namespace):
             item = item[len(namespace):]
+        
+        for wood_start in ['acacia_', 'birch_', 'cherry_', 'dark_oak_', 'jungle_', 'mangrove_', 'pale_oak_', 'poplar_', 'spruce_']:
+            if item.endswith('roots'):
+                break
+            
+            if item.startswith(wood_start):
+                item = 'oak_' + item[len(wood_start):]
+            
+            stripped_wood_start = 'stripped_' + wood_start
+            if item.startswith(stripped_wood_start):
+                item = 'stripped_oak_' + item[len(stripped_wood_start):]
+        
+        for copper_start in ['exposed_', 'oxidized_', 'weathered_']:
+            if item.startswith(copper_start):
+                item = item[len(copper_start):]
+            
+            waxed_copper_start = 'waxed_' + copper_start
+            if item.startswith(waxed_copper_start):
+                item = 'waxed_' + item[len(waxed_copper_start):]
+            
+            if item.endswith('copper') and not item.endswith('chiseled_copper') and not item.endswith('cut_copper'):
+                item = item + '_block'
+        
+        for color_start in ['black_', 'blue_', 'brown_', 'cyan_', 'gray_', 'green_', 'light_blue_', 'light_gray_', 'lime_', 'magenta_', 'orange_', 'pink_', 'purple_', 'red_', 'yellow_']:
+            if item.startswith('red_nether') or item.startswith('red_sand') or item == 'blue_ice' or item.endswith('mushroom') or item.endswith('orchid') or item.endswith('petals'):
+                break
+            if item.endswith('egg'):
+                item = 'egg'
+            
+            if item.startswith(color_start):
+                item = 'white_' + item[len(color_start):]
         
         if item not in item_list:
             item_list.append(item)
         return item_list.index(item)
     assert get_item_id(empty_item) == 0
-
+    
+    item_tag_dict = {}
     def resolve_item_tag(item_tag):
         for item_tag_start in [namespace, '#' + namespace]:
             if item_tag.startswith(item_tag_start):
                 item_tag = item_tag[len(item_tag_start):]
         
-        item_tag_file = 'data/minecraft/tags/item/' + item_tag + '.json'
-        item_tag_data = json.loads(jar.read(item_tag_file))
-        item_tag_list = []
-        for item_tag in item_tag_data['values']:
-            if item_tag.startswith('#'):
-                item_tag_list.extend(resolve_item_tag(item_tag))
-            else:
-                item_tag_list.append(item_tag)
-        return item_tag_list
+        if item_tag not in item_tag_dict.keys():
+            item_tag_file = 'data/minecraft/tags/item/' + item_tag + '.json'
+            item_tag_data = json.loads(jar.read(item_tag_file))
+            item_tag_set = set()
+            for item_tag in item_tag_data['values']:
+                if item_tag.startswith('#'):
+                    item_tag_set.update(resolve_item_tag(item_tag))
+                else:
+                    item_tag_set.add(item_tag)
+            item_tag_dict[item_tag] = item_tag_set
+        return item_tag_dict[item_tag]
     
     def resolve_item_or_tag(item):
         item_tag_start = '#'
         
         if type(item) == list:
-            return [get_item_id(item) for item in item]
+            return tuple([get_item_id(item) for item in item])
         elif item.startswith(item_tag_start):
-            return [get_item_id(item) for item in resolve_item_tag(item)]
+            return tuple([get_item_id(item) for item in resolve_item_tag(item)])
         else:
-            return [get_item_id(item)]
+            return tuple([get_item_id(item)])
     
     recipe_file_list = [file for file in file_list if file.startswith('data/minecraft/recipe/') and file.endswith('.json')]
     for recipe_file in recipe_file_list:
         recipe_data = json.loads(jar.read(recipe_file))
         if recipe_data['type'] == 'minecraft:crafting_shaped':
-            recipe = [0, len(recipe_data['pattern']), len(recipe_data['pattern'][0]), [resolve_item_or_tag(recipe_data['key'][key] if key != ' ' else empty_item) for row in recipe_data['pattern'] for key in row], get_item_id(recipe_data['result']['id']), recipe_data['result']['count'] if 'count' in recipe_data['result'].keys() else 1]
-            recipe_list.append(recipe)
+            recipe = (0, len(recipe_data['pattern']), len(recipe_data['pattern'][0]), tuple([resolve_item_or_tag(recipe_data['key'][key] if key != ' ' else empty_item) for row in recipe_data['pattern'] for key in row]), get_item_id(recipe_data['result']['id']), recipe_data['result']['count'] if 'count' in recipe_data['result'].keys() else 1)
+            recipe_list.add(recipe)
         
         elif recipe_data['type'] == 'minecraft:crafting_shapeless':
-            recipe = [1, 1, len(recipe_data['ingredients']), [resolve_item_or_tag(item) for item in recipe_data['ingredients']], get_item_id(recipe_data['result']['id']), recipe_data['result']['count'] if 'count' in recipe_data['result'].keys() else 1]
-            recipe_list.append(recipe)
+            recipe = (1, 1, len(recipe_data['ingredients']), tuple([resolve_item_or_tag(item) for item in recipe_data['ingredients']]), get_item_id(recipe_data['result']['id']), recipe_data['result']['count'] if 'count' in recipe_data['result'].keys() else 1)
+            recipe_list.add(recipe)
         
         elif recipe_data['type'] == 'minecraft:crafting_transmute':
             pass
@@ -81,6 +115,8 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
         
         elif recipe_data['type'].startswith('minecraft:crafting_special_'):
             pass
+    
+    recipe_list = list(recipe_list)
     
     texture_size = 18
     texture_size_inner = 16
@@ -105,7 +141,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
                 texture_data = texture_data.resize(resize, PIL.Image.Resampling.NEAREST)
             return texture_data
         else:
-            raise Bad()
+            raise Bad('get_texture', name, 'no_file', crop, resize)
     
     def get_block_model(name, /, texture_list = {}, face_list = ['north', 'east', 'up']):
         #print('get_block_model', name, texture_list)
@@ -189,15 +225,15 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
                     if model_element_valid:
                         return texture
                 
-                raise Bad()
+                raise Bad('get_block_model', name, 'no_face', texture_list)
                 
             elif 'parent' in model_data.keys():
                 return get_block_model(model_data['parent'], texture_list, face_list)
             
             else:
-                raise Bad()
+                raise Bad('get_block_model', name, 'no_model', texture_list)
         else:
-            raise Bad()
+            raise Bad('get_block_model', name, 'no_file', texture_list)
     
     def get_item_model(name):
         #print('get_item_model', name)
@@ -210,9 +246,9 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             if 'textures' in model_data.keys() and 'layer0' in model_data['textures'].keys():
                 return get_texture(model_data['textures']['layer0'])
             else:
-                raise Bad()
+                raise Bad('get_item_model', name, 'no_texture')
         else:
-            raise Bad()
+            raise Bad('get_item_model', name, 'no_file')
     
     def get_item_texture(item):
         #print('get_item_texture', item)
@@ -221,9 +257,6 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
         
         if item == 'dried_ghast':
             return get_block_model('block/dried_ghast_hydration_0')
-        
-        if item == 'anvil':
-            return get_block_model('block/anvil', face_list = ['east']).transpose(PIL.Image.Transpose.ROTATE_90)
         
         if item == 'respawn_anchor':
             return get_block_model('block/respawn_anchor_4')
@@ -318,7 +351,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
         elif 'block.minecraft.' + item in english_data.keys():
             english_translate_list.append(english_data['block.minecraft.' + item])
         else:
-            raise Bad()
+            raise Bad('item_english_translate', item)
     with open('locale\\en_us.json', 'w', encoding = 'utf-8') as file:
         file.write(json.dumps(english_translate_list))
 
@@ -339,7 +372,7 @@ for lang_file in os.listdir(lang_path):
                 elif 'block.minecraft.' + item in lang_data.keys():
                     lang_translate_list.append(lang_data['block.minecraft.' + item])
                 else:
-                    raise Bad()
+                    raise Bad('item_language_translate', item, lang_file)
         except Bad:
             pass
         locale_list.append([lang, lang_translate_list[0]])
