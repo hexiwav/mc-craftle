@@ -27,11 +27,11 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
     assert version_data['world_version'] >= 3946, 'version too old'
     
     item_list = []
-    recipe_list = set()
+    recipe_list = []
     def get_item_id(item):
         if item.startswith(namespace):
             item = item[len(namespace):]
-        
+        '''
         for wood_start in ['acacia_', 'birch_', 'cherry_', 'dark_oak_', 'jungle_', 'mangrove_', 'pale_oak_', 'poplar_', 'spruce_']:
             if item.endswith('roots'):
                 break
@@ -62,7 +62,7 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
             
             if item.startswith(color_start):
                 item = 'white_' + item[len(color_start):]
-        
+        '''
         if item not in item_list:
             item_list.append(item)
         return item_list.index(item)
@@ -90,22 +90,22 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
         item_tag_start = '#'
         
         if type(item) == list:
-            return tuple([get_item_id(item) for item in item])
+            return [get_item_id(item) for item in item]
         elif item.startswith(item_tag_start):
-            return tuple([get_item_id(item) for item in resolve_item_tag(item)])
+            return [get_item_id(item) for item in resolve_item_tag(item)]
         else:
-            return tuple([get_item_id(item)])
+            return [get_item_id(item)]
     
     recipe_file_list = [file for file in file_list if file.startswith('data/minecraft/recipe/') and file.endswith('.json')]
     for recipe_file in recipe_file_list:
         recipe_data = json.loads(jar.read(recipe_file))
         if recipe_data['type'] == 'minecraft:crafting_shaped':
-            recipe = (0, len(recipe_data['pattern']), len(recipe_data['pattern'][0]), tuple([resolve_item_or_tag(recipe_data['key'][key] if key != ' ' else empty_item) for row in recipe_data['pattern'] for key in row]), get_item_id(recipe_data['result']['id']), recipe_data['result']['count'] if 'count' in recipe_data['result'].keys() else 1)
-            recipe_list.add(recipe)
+            recipe = (0, len(recipe_data['pattern']), len(recipe_data['pattern'][0]), [resolve_item_or_tag(recipe_data['key'][key] if key != ' ' else empty_item) for row in recipe_data['pattern'] for key in row], get_item_id(recipe_data['result']['id']), recipe_data['result']['count'] if 'count' in recipe_data['result'].keys() else 1)
+            recipe_list.append(recipe)
         
         elif recipe_data['type'] == 'minecraft:crafting_shapeless':
-            recipe = (1, 1, len(recipe_data['ingredients']), tuple([resolve_item_or_tag(item) for item in recipe_data['ingredients']]), get_item_id(recipe_data['result']['id']), recipe_data['result']['count'] if 'count' in recipe_data['result'].keys() else 1)
-            recipe_list.add(recipe)
+            recipe = (1, 1, len(recipe_data['ingredients']), [resolve_item_or_tag(item) for item in recipe_data['ingredients']], get_item_id(recipe_data['result']['id']), recipe_data['result']['count'] if 'count' in recipe_data['result'].keys() else 1)
+            recipe_list.append(recipe)
         
         elif recipe_data['type'] == 'minecraft:crafting_transmute':
             pass
@@ -115,8 +115,6 @@ with zipfile.ZipFile(jar_path, 'r') as jar:
         
         elif recipe_data['type'].startswith('minecraft:crafting_special_'):
             pass
-    
-    recipe_list = list(recipe_list)
     
     texture_size = 18
     texture_size_inner = 16
