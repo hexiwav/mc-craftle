@@ -4,7 +4,7 @@ import json
 import io
 import PIL.Image
 
-mc_version = '26.3'
+mc_version = '26.4.1'
 jar_path = 'resource\\' + mc_version + '.jar'
 lang_path = 'resource\\lang\\'
 namespace = 'minecraft:'
